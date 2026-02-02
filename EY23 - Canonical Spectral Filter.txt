@@ -1,0 +1,1722 @@
+﻿Chapter 23
+
+EY23: Canonical Spectral Filter
+F⋆(H)
+
+Canonical Operator Artifacts for QFC
+
+Enter Yourname
+
+Abstract
+This whitepaper defines the Canonical Spectral Filter F⋆(H), a QFC
+operator artifact that extracts a stable, audit-friendly spectral action
+from a declared Hamiltonian H without hand-tuned filter design. Unlike
+ad hoc choices of f(H), F⋆(H) is defined by an explicit admissible family
+of filters, a canonical objective functional, constraint predicates, and a
+deterministic tie-break rule, all bound into a SpecID as standardized in
+EY22.
+The central requirement is reproducibility: independent parties given the
+same public inputs MUST derive the same canonical filter (or the same
+declared canonical equivalence class) under the same NumericModel.
+The whitepaper therefore specifies (i) the functional calculus semantics
+used to interpret f(H), (ii) truncation and aggregation policies for
+practical evaluation, (iii) stability and monotonicity invariants expected
+of a spectral filter used for auditing and regime classification, and (iv)
+certificate semantics and verifier checks that accept or reject F⋆(H)
+deterministically.
+
+F⋆(H) serves as the baseline spectral probing primitive in Vol. No. IV. It is designed to
+compose with validity operators, audit-native evolution, coarse-graining, and intertwiners, pro-
+viding a canonical interface between raw operator cores and higher-level QFC workflows where
+comparability across implementations is mandatory.
+
+1 Motivation, Scope, and Design Goals
+
+1.1 Motivation: Why a Canonical Spectral Filter?
+
+Given a self-adjoint operator H (the declared core Hamiltonian), a common operation across
+spectral workflows is to apply a function f to H and interpret the result:
+
+f(H).
+
+In practice, the choice of f is often informal: a smoothing kernel is selected, a window is tuned,
+or a polynomial is fitted until results “look stable.” This creates a systematic failure mode for
+QFC-style work:
+
+• Parameter smuggling: small filter choices become hidden degrees of freedom.
+
+
+
+• Non-comparability: two parties claiming the same spectral conclusion may have used
+incompatible f .
+
+• Non-auditability: without a fixed selection rule, f(H) cannot be verified as canonical.
+
+EY23 addresses this by defining a Canonical Spectral Filter F⋆(H): a filter action on H that
+is not hand-designed, but selected by a published objective and constraints, with a deterministic
+tie-break, all bound into a SpecID as standardized in EY22.
+
+1.2 What This Whitepaper Defines
+
+This whitepaper defines:
+• the artifact F⋆(H) as a canonical instance of f(H) under a declared calculus,
+• the admissible family A of filter candidates f ,
+• the objective functional J that selects a canonical filter,
+• the constraint set C that enforces stability and audit-friendly behavior,
+• the tie-break rule ensuring determinism in the presence of non-uniqueness,
+• and the certificate and verifier checks required for canonical acceptance.
+
+All general conventions (SpecID, NumericModel, certificate schema, interop rules) are inherited
+from EY22 unless explicitly overridden and recorded in the SpecID.
+
+1.3 Scope
+
+In-scope.
+• Canonical selection of a spectral filter action derived from a declared H.
+• Deterministic evaluation under truncation H 7→ HN using a declared truncation policy.
+• Certificate semantics enabling third-party verification that the produced filter is canonical
+
+under SpecID.
+• Interoperability hooks: how F⋆(H) composes with validity and coarse-grain artifacts.
+
+Out-of-scope.
+• Any claim that H represents a physically realized system.
+• Any claim of computational advantage (quantum or classical).
+• Any claim that a particular spectral feature implies resolution of an open conjecture.
+• Any attempt to standardize all possible filter families; this paper defines a canonicalizable
+
+framework and a baseline profile.
+
+1.4 Design Goals (Normative)
+
+The Canonical Spectral Filter MUST satisfy the following design goals:
+
+531
+
+
+
+G1: Canonicality by Specification
+
+F⋆(H) MUST be determined by public specification, not author preference. In particular, the
+output MUST be uniquely determined by:
+
+(H, Calc, A, J , C, TieBreak, NumericModel).
+
+G2: Auditability
+
+A verifier MUST be able to accept or reject the artifact using only:
+• the certificate,
+• the declared SpecID,
+• and the public inputs (or their hash commitments).
+
+The verifier MUST NOT require trusting the producer.
+
+G3: Stability Under Declared Perturbations
+
+The filter selection SHOULD be stable under the perturbation class declared in C (e.g. bounded
+additive noise, small truncation changes). Stability is always relative to the declared Numeric-
+Model and truncation schedule.
+
+G4: Minimal Degrees of Freedom
+
+The admissible family A SHOULD be chosen to minimize hidden degrees of freedom. If A is
+broad, the objective J and tie-break MUST be strong enough to prevent parameter smuggling.
+
+G5: Interoperability With Validity and Reduction
+
+F⋆(H) SHOULD be composable with:
+• validity penalties V = C†C (EY24),
+• audit-native evolution Laudit (EY25),
+• coarse-grain reduction R (EY29),
+
+under the interoperability rules of EY22 Chapter 6. Any additional compatibility predicates
+MUST be declared in the EY23 Interop component.
+
+1.5 Interpretation: What F⋆(H) Is Used For
+
+This artifact is intended as the baseline “spectral probe” in Vol. No. IV. Typical uses include:
+• extracting stable spectral summaries for audit and classification,
+• defining regime buckets by canonical spectral features,
+• producing inputs to commutant discovery workflows (EY27),
+• and serving as a standardized pre-processing operator prior to coarse-graining (EY29).
+
+532
+
+
+
+1.6 Chapter Summary
+
+This chapter motivated the need for canonical spectral filtering and fixed the scope and design
+goals for F⋆(H). Chapter 2 now introduces the normative definition of the artifact and the EY23
+SpecID components that bind its meaning: calculus, admissible family, objective, constraints,
+tie-break, and NumericModel profile.
+
+2 Normative Definition and SpecID Binding
+
+2.1 Conformance to EY22
+
+EY23 conforms to the Vol. No. IV conventions defined in EY22. In particular:
+• SpecID semantics are as defined in EY22 Chapter 3.
+• NumericModel (determinism model) is as defined in EY22 Chapter 4.
+• Certificate schema and verifier semantics are as defined in EY22 Chapter 5 and Ap-
+
+pendix A.1.
+• Interoperability rules are as defined in EY22 Chapter 6.
+
+Any deviation MUST be explicitly declared in the EY23 SpecID.
+
+2.2 Core Object and Assumptions
+
+Core. The core object for this artifact is a (typically self-adjoint) operator H on a Hilbert
+space H.
+
+Assumptions (minimal). EY23 requires that:
+• H is self-adjoint (or declared self-adjoint on a specified domain) so that spectral calculus is
+
+meaningful;
+• the truncation policy (if used) produces finite objects HN with a deterministic construction;
+• the admissible family A is non-empty under the declared constraints C.
+
+If these assumptions fail, the artifact MUST return a deterministic failure outcome (EY22
+Chapter 4).
+
+2.3 Artifact Definition
+
+Definition 2.1 (Canonical Spectral Filter). Let H be the declared core operator. Let A be an
+admissible family of filter candidates f , let J be an objective functional, and let C be constraint
+predicates.
+The Canonical Spectral Filter is defined as:
+
+F⋆(H) := f⋆(H),
+
+where f⋆ ∈ A is the canonical selection obtained by:
+
+f⋆ ∈ arg min J (f ;H) subject to C(f ;H) = TRUE,
+f∈A
+
+533
+
+
+
+with deterministic tie-breaking applied whenever the minimizer is not unique under the declared
+NumericModel.
+If the objective is a maximization, the above is interpreted with arg max (this choice MUST be
+fixed in SpecID).
+
+Rule (selection is part of meaning). The meaning of F⋆(H) is the entire selection procedure:
+A, J , C, tie-break, calculus, and numeric model. Two filters with different selection rules are
+different artifacts.
+
+2.4 Functional Calculus Semantics
+
+EY23 permits f(H) only under an explicitly declared calculus:
+
+Allowed calculus classes.
+• Borel functional calculus for bounded f ,
+• holomorphic/rational calculus for resolvent-type families,
+• truncation calculus defined by H 7→ HN and f(H) ≈ f(HN ) under a declared truncation
+
+schedule.
+
+Rule. The calculus choice MUST be encoded in Calc inside SpecID and MUST be compatible
+with the NumericModel.
+
+2.5 SpecID for EY23
+
+ArtifactType. For EY23:
+ArtifactType = CSF.
+
+SpecID components (EY23 binding). The full SpecID tuple is:
+SpecIDEY23 := (CSF, Core = (H), Calc, A, J , C, TieBreak, NumericModel, Cert, Interop, Version).
+
+Each component MUST be specified as follows:
+
+Calc (required)
+
+Calc MUST declare:
+• calculus class (Borel / holomorphic / truncation calculus),
+• if truncation calculus: the truncation mapping H 7→ HN and evaluation of f(HN ),
+• canonicalization of any numeric primitives used (e.g. matrix exponentiation or polynomial
+
+evaluation).
+
+A (required)
+
+A MUST specify the admissible family of candidate filters f , including:
+• function class (e.g. spline family, rational family, orthogonal expansion),
+
+534
+
+
+
+• parameter bounds (to avoid hidden degrees of freedom),
+• canonical representation form (so tie-break can be deterministic on bytes).
+
+J (required)
+
+J (f ;H) MUST specify:
+• whether the objective is minimized or maximized,
+• the exact score function(s),
+• any weights and normalization rules,
+• any dependence on truncation schedule or spectral summaries.
+
+C (required)
+
+C(f ;H) MUST include constraint predicates. Typical constraints include:
+• boundedness / Lipschitz constraints on f ,
+• monotonicity constraints (if used for bucket ordering),
+• positivity constraints (if f(H) is used as a penalty-like object),
+• stability constraints across truncation levels N .
+
+Rule. Constraints MUST be checkable deterministically under NumericModel, or the artifact
+MUST fail.
+
+TieBreak (required)
+
+TieBreak MUST define a deterministic tie-breaking rule that yields a unique canonical f⋆ when:
+• multiple f share equal objective score within tolerance,
+• or multiple f satisfy a declared canonical equivalence.
+
+Recommended tie-break. Lexicographic minimum of the canonical byte encoding of f ’s
+parameterization (EY22 Appendix A.1).
+
+NumericModel (required)
+
+NumericModel MUST be included as defined in EY22 Chapter 4, including: precision, rounding,
+tolerance, deterministic aggregation, truncation schedule, and failure modes.
+
+Cert (required)
+
+Cert MUST specify:
+• the certificate payload required to verify f⋆,
+• the verifier checks (structural, constraints, canonicality, invariants),
+• and the failure codes used for rejection.
+
+535
+
+
+
+Interop (required)
+
+Interop MUST specify:
+• allowed composition forms (EY22 C1–C5),
+• invariants that must be preserved under composition,
+• compatibility predicates for advertised pairings (e.g. with EY24 validity penalty or EY29
+
+coarse-grain).
+
+Version (required)
+
+Version MUST uniquely bind the meaning of the above components. Any change in: Calc,A,J , C,TieBreak,NumericModel,Cert, Interop
+MUST change Version.
+
+2.6 Deterministic Outcomes
+
+EY23 verification MUST return one of:
+
+{ACCEPT,REJECT} ∪ {FAIL_∗},
+
+as defined in EY22. In particular, EY23 MUST support (at minimum):
+• FAIL_NONCONVERGENCE
+
+• FAIL_NONDETERMINISM
+
+• FAIL_CONSTRAINT
+
+• FAIL_CANONICALITY
+
+• FAIL_INVARIANT
+
+2.7 Chapter Summary
+
+This chapter defined F⋆(H) as a canonical selection of f(H) bound by SpecID, and fixed
+the required SpecID components for EY23: calculus, admissible family, objective, constraints,
+tie-break, numeric model, certificate semantics, and interoperability declarations.
+Chapter 3 now specifies the admissible family A in concrete form and introduces a baseline
+profile intended for Vol. No. IV (a filter family designed to minimize hidden degrees of freedom
+while remaining easy to certify).
+
+3 Admissible Family A: Canonical Filter Classes
+
+3.1 Purpose of A
+
+The admissible family A is the set of candidate filters f from which the canonical filter f⋆ is
+selected. In EY23, A is not an implementation detail: it is a normative object and a primary
+defense against parameter smuggling.
+
+536
+
+
+
+Rule. A filter f MUST be considered admissible only if:
+• it belongs to a declared filter class,
+• it has a canonical parameterization,
+• its parameter bounds are explicit,
+• and membership can be checked deterministically under the NumericModel.
+
+3.2 Spectral Window Normalization
+
+Most filter families require a declared spectral window in which the filter is interpreted.
+
+Window. EY23 binds a window map:
+
+W : σ(H) → [0, 1],
+
+used to normalize the spectral coordinate. In practical truncation settings, W is defined from
+truncation-level spectral summaries (e.g. extremal eigenvalues) under a deterministic rule.
+
+Rule (window is part of A). The window map W MUST be specified as part of A (or Calc)
+and MUST be reproducible under NumericModel.
+
+Default window (Baseline CSF-0).( Unless overridden, the baseline window uses truncation-
+level extrema: )
+
+WN (λ) := clip λ− λmin(HN )
+λmax(HN )− λmin(HN ) , 0, 1 ,
+
+with deterministic handling of the degenerate case λmax = λmin (return FAIL_CONSTRAINT).
+
+3.3 Canonical Representation Requirement
+
+Rule (canonical encoding). Every f ∈ A MUST have a canonical representation that can
+be serialized and compared lexicographically (EY22 Appendix A.1). This canonical encoding
+MUST be used by the tie-break rule.
+
+3.4 Admissible Filter Classes
+
+EY23 defines three admissible filter classes. A SpecID MUST select exactly one of them as the
+active A, or define an explicit union with deterministic tie-break across classes.
+
+Class A1: Piecewise-Polynomial (Spline) Filters (Recommended Baseline)
+
+Definition. A1 consists of piecewise-polynomial filters on the normalized coordinate x ∈ [0, 1]:
+
+∑m
+f(x) = pj(x) 1[t ( )
+
+j−1,t x
+j) ,
+
+j=1
+
+where 0 = t0 < t1 < · · · < tm = 1 are knots and each pj is a polynomial of degree ≤ d.
+
+537
+
+
+
+Canonical parameters. A1 is specified by the tuple:
+
+θA1 := (m, d, {tj}mj=0, {cj,k}j=1..m, k=0..d),
+
+where pj(x) = ∑d
+k=0 cj,kx
+
+k.
+
+Admissibility constraints (structural). A filter is admissible in A1 only if:
+• knots are strictly increasing and represented as rationals (or fixed-point) under Numeric-
+
+Model,
+• coefficients cj,k are represented in the declared NumberSystem,
+• optional continuity constraints at knots are either enforced or explicitly not enforced (must
+
+be declared).
+
+Canonical encoding. The canonical encoding for A1 MUST serialize:
+
+(m, d) ∥ (t0, . . . , tm) ∥ (c1,0, . . . , c1,d, . . . , cm,0, . . . , cm,d),
+
+with all numbers encoded using NumericModel rules and with no redundant trailing zeros.
+
+Why A1 is recommended. A1 avoids transcendental functions, admits deterministic evalua-
+tion, and provides a compact canonical encoding.
+
+Class A2: Rational Resolvent Families
+
+Definition. A2 consists of rational filters:
+∑K
+
+f(λ) = α0 + αk
+,
+
+λ β ) + 2
+k=1 ( − 2
+
+k γk
+
+defined on the (possibly normalized) spectral coordinate.
+
+Canonical parameters.
+θA2 := (K,α0, {(αk, βk, γk)}Kk=1).
+
+Admissibility constraints.
+• K is bounded by an explicit maximum Kmax.
+• γk MUST be bounded below by γmin > 0 to prevent singularities.
+• Parameters MUST be represented in the declared NumberSystem and tolerance model.
+
+Canonical ordering. Triples (αk, βk, γk) MUST be sorted lexicographically by (βk, γk, αk) in
+canonical encoding.
+
+Note. A2 is powerful but more numerically sensitive; its use SHOULD be paired with a stricter
+NumericModel (e.g. verified intervals).
+
+538
+
+
+
+Class A3: Finite Orthogonal Expansions
+
+Definition. A3 consists of finite expansions in a declared orthogonal basis {ϕk}nk=0 on [0, 1]:
+∑n
+
+f(x) = ak ϕk(x),
+k=0
+
+where the basis may be Chebyshev, Legendre, or another declared family.
+
+Canonical parameters.
+θA3 := (BasisID, n, (a0, . . . , an)).
+
+Admissibility constraints.
+• BasisID MUST resolve to a normative basis definition.
+• n MUST be bounded by nmax to avoid hidden degrees of freedom.
+• coefficients MUST be in the declared NumberSystem and bounded by explicit norms if
+
+required.
+
+Canonical encoding. The encoding MUST serialize BasisID, then n, then a0, . . . , an in order,
+using NumericModel number encoding.
+
+3.5 Parameter Bounds (Anti-Smuggling Requirement)
+
+Rule. Any admissible family MUST include explicit parameter bounds sufficient to prevent
+unbounded tuning. At minimum:
+
+• a complexity bound (e.g. m ≤ mmax, K ≤ Kmax, n ≤ nmax),
+• a magnitude bound on coefficients (or a norm bound),
+• and any smoothing / regularity bounds required by constraints.
+
+If parameter bounds are omitted, the artifact MUST be treated as non-canonical.
+
+3.6 Baseline Profile CSF-0 (Normative Default)
+
+EY23 defines a baseline admissible family intended for Vol. No. IV defaults.
+
+CSF-0. Unless the SpecID overrides A, the baseline family is:
+
+ACSF-0 := A1 (Spline) with fixed (mmax, dmax) and rational knots.
+
+Baseline constraints. The baseline profile MUST fix:
+• mmax and dmax,
+• a rational/fixed-point knot grid policy (e.g. knots drawn from a declared finite grid),
+• coefficient bounds (e.g. |cj,k| ≤ B),
+• and continuity policy (e.g. C0 continuity at knots enforced or not).
+
+539
+
+
+
+Rule (baseline must be fully specified). CSF-0 MUST be fully specified inside the SpecID
+as concrete numeric values or as references committed by hash.
+
+3.7 Membership Check Procedure
+
+For any chosen admissible family, the certificate MUST include a membership check routine:
+• parse the canonical encoding,
+• verify bounds and ordering constraints,
+• verify representation constraints (number system, precision),
+• return deterministic failure if violated.
+
+3.8 Chapter Summary
+
+This chapter defined the admissible family A as a normative object and introduced three canonical
+filter classes (A1 spline, A2 rational, A3 orthogonal expansion). It also defined an anti-smuggling
+requirement via explicit parameter bounds and established a baseline profile CSF-0 using the A1
+spline class.
+Chapter 4 now defines the objective functional J (f ;H): how the canonical filter is selected from
+A under deterministic evaluation and tie-breaking.
+
+4 Objective Functional J : Canonical Selection Principle
+
+4.1 Purpose of J
+
+The admissible family A (Chapter 3) provides candidate filters f . The objective J (f ;H) provides
+the selection principle that turns candidates into a canonical choice f⋆. In EY23, J MUST be:
+
+• explicit,
+• deterministically evaluable under the NumericModel,
+• and sufficiently strong to prevent parameter smuggling within A.
+
+Rule. If J is under-specified (e.g. relies on informal smoothing goals), the artifact MUST be
+treated as non-canonical.
+
+4.2 Canonical Score Decomposition
+
+EY23 standardizes J as a weighted sum of named score terms:
+
+J (f ;H) := wstab Jstab(f ;H) + wsharp Jsharp(f ;H) + wsimp Jsimp(f) + wbias Jbias(f ;H),
+
+with all weights w• ≥ 0 declared in SpecID.
+
+Rule (deterministic weights). Weights MUST be explicit numeric values (or committed by
+hash) and MUST NOT be tuned per instance unless the tuning rule is part of SpecID.
+
+540
+
+
+
+4.3 Jstab: Truncation Stability Term
+
+A canonical spectral filter is expected to be stable under the declared truncation schedule.
+
+Truncation schedule. Let N1 < N2 < · · · < NL be the truncation levels required by the
+NumericModel.
+
+Stability metric. Define a stability discrep(ancy between cons)ecutive truncations:
+
+∆ℓ(f ;H) := D f(HN ), f(H ,
+ℓ Nℓ+1)
+
+where D(·, ·) is a declared deterministic discrepancy functional.
+
+Default discrepancy (Baseline CSF-0). Unless overridden, the baseline discrepancy is a
+normalized Frobenius proxy:
+
+D(A,B) := ∥A−B∥F
+max(1, ∥A∥F , ∥B∥F ) ,
+
+with ∥ · ∥F computed deterministically under NumericModel and with deterministic aggregation
+order.
+
+Stability score.
+L∑−1
+
+Jstab(f ;H) := ωℓ ∆ℓ(f ;H),
+ℓ=1
+
+where ωℓ ≥ 0 are declared weights (default: uniform).
+
+Rule. If any ∆ℓ cannot be evaluated deterministically (domain mismatch, missing objects, nonde-
+terminism), the artifact MUST fail (FAIL_NONDETERMINISM or FAIL_DOMAIN_MISMATCH).
+
+4.4 Jsharp: Spectral Resolution / Selectivity Term
+
+A filter intended for regime classification should not be trivially flat; it should exhibit controlled
+selectivity.
+
+Selectivity principle. Let µN be a deterministic spectral summary measure for HN (e.g.
+empirical eigenvalue distribution). Define a scalar “response” statistic:
+
+SN (f ;H) := Φ(f ;µN ) ,
+
+where Φ is a deterministic functional of f and the spectral summary.
+
+Baseline selectivity functional (CSF-0). For normalized coordinate x ∈ [0, 1], let µN be
+the empirical measure over normalized eigenvalues xi. Define:
+
+Φ(f ;µN ) := Varx∼µN (f(x)) ,
+
+computed deterministically with canonical ordering.
+
+541
+
+
+
+Sharpness score. EY23 defines sharpness as maximize response variance under constraints.
+As a minimization term: ∑L
+
+Jsharp(f ;H) := − 1 Φ(f ;µN ).
+L ℓ
+
+ℓ=1
+
+Rule (no free sharpness). Sharpness MAY be used only in combination with stability and
+simplicity terms; otherwise it encourages overfitting via oscillatory filters.
+
+4.5 Jsimp: Simplicity / Complexity Term
+
+To prevent parameter smuggling, the objective MUST penalize excessive complexity within A.
+
+Canonical complexity measure. The simplicity score is defined by the active admissible
+class:
+
+• A1 (spline): Jsimp := αmm+ αd d+ αc ∥c∥1,
+• A2 (rational): Jsimp := αK K + αp ∥α∥1 + αb ∥β∥1,
+• A3 (expansion): Jsimp := αn n+ αa ∥a∥22.
+
+All α• ≥ 0 MUST be declared in SpecID.
+
+Rule. The complexity measure MUST be computable directly from the canonical encoding of
+f , so that it is implementation-independent.
+
+4.6 Jbias: Canonical Neutrality Term (Optional)
+
+In some workflows, filters should avoid encoding external preferences (e.g. avoid privileging
+high-energy vs low-energy). EY23 allows an optional neutrality/bias term to enforce symmetric
+behavior.
+
+Example (optional symmetry penalt∫y). Under normalized coordinate x ∈ [0, 1], define:
+1
+
+Jbias(f) := |f(x)− f(1− x)| dx,
+0
+
+approximated deterministically on a declared grid. If used, the grid and approximation rule
+MUST be part of NumericModel.
+
+Rule. If Jbias is used, it MUST be declared; if it is not used, it MUST be set to ∅ in SpecID.
+
+4.7 Baseline Objective Profile (CSF-0)
+
+EY23 defines a baseline objective profile intended for Vol. No. IV defaults.
+
+CSF-0 Objective. Unless overridden, the baseline objective is:
+
+JCSF-0 := wstab Jstab + wsharp Jsharp + wsimp Jsimp,
+
+with wbias = 0.
+
+542
+
+
+
+Baseline ordering of priorities. The baseline weights SHOULD satisfy:
+
+wstab ≫ wsharp ≥ wsimp > 0,
+
+so that stability dominates and sharpness cannot override stability. Exact numeric values MUST
+be fixed in SpecID.
+
+4.8 Deterministic Evaluation of J
+
+Rule (evaluation protocol). The certificate MUST specify how J is evaluated:
+• which truncation levels Nℓ are used,
+• how eigenvalues/spectral summaries are computed (or approximated),
+• the deterministic aggregation order across ℓ,
+• and the exact rounding/tolerance used in each scalar statistic.
+
+Rule (objective comparability). If two candidates f1, f2 are compared, they MUST be
+evaluated under identical truncation schedule and NumericModel parameters. If not, the
+comparison is invalid and MUST fail.
+
+4.9 Chapter Summary
+
+This chapter defined the EY23 objective J as a deterministic selection principle built from
+stability, sharpness, and simplicity terms (with optional neutrality). It also defined a baseline
+objective profile CSF-0 in which stability dominates.
+Chapter 5 next defines the constraint predicates C(f ;H): the feasibility conditions that filters
+MUST satisfy (boundedness, monotonicity/positivity when required, and explicit stability
+constraints), and the deterministic tie-break rule that guarantees uniqueness under tolerance
+ties.
+
+5 Constraints C and TieBreak: Feasibility and Uniqueness
+
+5.1 Purpose of C
+
+The admissible family A restricts the form of filters; the constraint predicates C restrict the
+behavior of filters. In EY23, C is normative and serves two roles:
+
+• enforce audit-friendly properties (boundedness, controlled variation, non-pathological
+behavior),
+
+• define the stability envelope under truncation and perturbation.
+
+Rule. A candidate f ∈ A is feasible only if C(f ;H) = TRUE under the declared NumericModel.
+If feasibility cannot be decided deterministically, the artifact MUST fail.
+
+5.2 Constraint Vocabulary (Standard Predicates)
+
+EY23 standardizes a minimal set of constraint predicates. A SpecID MUST either: (i) adopt
+these predicates, or (ii) explicitly override them with a declared predicate set.
+
+543
+
+
+
+C1: Bounded Output Constraint
+
+Definition. For a declared bound Bmax >( 0, )
+Cbound(f) := sup |f(x)| ≤ Bmax .
+
+x∈[0,1]
+
+Deterministic evaluation. For families A1/A3, the supremum MUST be evaluated using a
+deterministic bound method declared in NumericModel:
+
+• either an analytic bound derived from coefficients,
+• or a deterministic grid bound with declared resolution and rounding.
+
+For A2, singularity avoidance via γmin MUST be enforced and the bound MUST be evaluated
+deterministically.
+
+C2: Controlled Variation (Lipschitz / Total Variation)
+
+Definition (Lipschitz proxy). For a dec(lared Lmax ≥ 0,)
+Clip(f) := Lip(f) ≤ Lmax ,
+
+where Lip(f) is evaluated via a declared proxy (analytic for splines, basis bound for expansions,
+or grid bound).
+
+Alternative (Total Variation). A SpecID MAY use total variation TV(f) ≤ TVmax instead
+of Lipschitz. The choice MUST be explicit.
+
+C3: Positivity / Nonnegativity (Optional, Use-Case Dependent)
+
+Some workflows require f(H) to behave like a penalty or projector-like probe.
+
+Definition. For a declared δ ≥ 0, ( )
+Cpos(f) := f(x) ≥ −δ for all x ∈ [0, 1] .
+
+Rule. If positivity is required, the tolerance δ MUST be part of NumericModel (tolerance
+tuple), and feasibility MUST be deterministic.
+
+C4: Normalization (Optional)
+
+To prevent trivial rescaling ambiguity, EY23 allows an optional normalization constraint.
+
+Example normalization. ( ) ( )
+Cnorm(f ;µ) := Ex∼µ[f(x)] = 0 ∧ Ex∼µ[f(x)2] = 1 ,
+
+where µ is the declared spectral summary measure (from Chapter 4).
+
+544
+
+
+
+Rule. If normalization is used, the measure µ and the deterministic evaluation procedure
+MUST be declared in SpecID.
+
+C5: Truncation Stability Constraint
+
+The objective includes a stability term, but EY23 also allows a hard stability constraint.
+
+Definition. For declared thresholds τℓ,
+L∧−1 ( )
+
+Cstab(f ;H) := ∆ℓ(f ;H) ≤ τℓ ,
+ℓ=1
+
+where ∆ℓ is the stability discrepancy from Chapter 4.
+
+Rule. If Cstab is enabled, the truncation schedule N1, . . . , NL and thresholds τℓ MUST be part
+of SpecID.
+
+C6: Anti-Oscillation / Smoothness Constraint (Recommended for A1/A3)
+
+To prevent adversarial oscillations that fit objectives while hiding intent, EY23 allows an explicit
+smoothness control.
+
+Example (second-derivative energy b(o∫und). For A1/A3 w
+1 )ith differentiable f :
+
+Csmooth(f) := |f ′′(x)|2 dx ≤ Smax ,
+0
+
+evaluated deterministically by analytic formula (preferred) or declared grid quadrature (allowed).
+
+5.3 Baseline Constraint Profile (CSF-0)
+
+EY23 defines a baseline constraint profile intended for Vol. No. IV defaults.
+
+CSF-0 Constraints. Unless overridden, the baseline enables:
+CCSF-0 := Cbound ∧ Clip ∧ Cstab,
+
+with Cpos and Cnorm disabled by default (set to ∅ in SpecID).
+
+Rule. Baseline numeric constants Bmax, Lmax, {τℓ} MUST be fixed in SpecID.
+
+5.4 TieBreak: Deterministic Uniqueness
+
+Even with explicit objectives and constraints, multiple candidates may tie under tolerance. EY23
+therefore requires a deterministic tie-break.
+Definition 5.1 (TieBreak Rule). Let F ⊆ A be the set of feasible candidates achieving the
+optimal objective value within the declared tolerance. The tie-break selects:
+
+f⋆ := min Enc(f),
+lex
+
+where Enc(f) is the canonical byte encoding of f (EY22 Appendix A.1) and minlex denotes
+lexicographic minimum.
+
+545
+
+
+
+Rule (byte-level determinism). TieBreak MUST operate on canonical encodings, not on
+floating-point approximations of objective values.
+
+5.5 Equivalence Classes and Canonical Representatives (Optional)
+
+In some admissible families, different parameterizations may represent the same function f .
+
+Rule. If a family admits representation non-uniqueness, the SpecID MUST specify either:
+• a canonical reparameterization map θ 7→ θcanon, or
+• an explicit equivalence relation and a canonical representative selection rule.
+
+Otherwise, the artifact MUST be rejected as non-canonical.
+
+5.6 Feasibility Failure Modes
+
+If no feasible candidate exists:
+
+{f ∈ A : C(f ;H) = TRUE} = ∅,
+
+the artifact MUST return FAIL_CONSTRAINT.
+If feasibility cannot be checked deterministically (e.g. nondeterministic eigenvalue summaries),
+the artifact MUST return FAIL_NONDETERMINISM.
+
+5.7 Chapter Summary
+
+This chapter defined the constraint predicates C(f ;H) as the feasibility contract for EY23 and
+standardized a minimal constraint vocabulary: boundedness, controlled variation, optional positiv-
+ity and normalization, truncation stability, and optional smoothness. It then defined TieBreak as
+lexicographic minimization over canonical encodings to guarantee unique, deterministic selection
+under tolerance ties.
+Chapter 6 next specifies the certificate payload and verifier checks for EY23: what must be
+published to prove membership, feasibility, canonicality, and invariants of F⋆(H) under the
+declared SpecID and NumericModel.
+
+6 Certificate and Verifier: What Must Be Published
+
+6.1 Purpose
+
+EY23 defines F⋆(H) = f⋆(H) as a canonical selection. Canonicality is not a claim; it is a
+verifiable status. This chapter specifies the certificate payload πCSF and the verifier checks that
+deterministically accept or reject an EY23 artifact instance.
+EY23 certificates conform to the EY22 certificate schema (EY22 Chapter 5, Appendix A.1).
+EY23 adds only artifact-specific payload fields and checks.
+
+6.2 Certificate Object πCSF
+
+Rule. An EY23 instance MUST be published with a certificate πCSF that includes, at minimum,
+the following content in its canonical encoding:
+
+546
+
+
+
+Header (required)
+
+• artifact symbol: F⋆(H)
+• artifact type: CSF
+
+• SpecID short form and full SpecID tuple
+• version identifier
+
+SpecID (required)
+
+The full SpecID tuple MUST be embedded, including:
+
+(CSF, (H),Calc,A,J , C,TieBreak,NumericModel,Cert, Interop,Version).
+
+Inputs (required)
+
+Inputs MUST include:
+• a canonical public description of H (or hash commitment to it),
+• truncation schedule N1 < · · · < NL (if truncation calculus is used),
+• any spectral window map W rules (or commitment),
+• all numeric constants used by A,J , C (bounds, thresholds, weights),
+• the deterministic ordering / aggregation rules used for objective evaluation.
+
+Outputs (required)
+
+Outputs MUST include:
+• the canonical representation of f⋆ (canonical encoding of parameters),
+• the declared filter class identifier (A1/A2/A3 or union),
+• optional derived invariants (if the paper claims them),
+• output hashes of f⋆ encoding and any large derived objects.
+
+Checks (required)
+
+The certificate MUST list check IDs and what each check verifies, grouped as:
+• structural checks,
+• admissibility and constraint checks,
+• canonicality checks,
+• invariants checks.
+
+Commitments (required if external objects exist)
+
+All external objects MUST be committed by hash according to EY22 Appendix A.1.
+
+547
+
+
+
+6.3 Verifier Contract
+
+A verifier takes (πCSF) and deterministically returns one of:
+
+{ACCEPT, REJECT} ∪ {FAIL_∗}.
+
+The verifier MUST NOT require trust in producer identity, runtime logs, or non-committed
+external resources.
+
+6.4 Required Verifier Checks (Normative)
+
+This section enumerates the minimal required checks for EY23.
+
+V1: Structural Validity (CCE)
+
+• parse canonical JSON projection (EY22 Appendix A.1),
+• reject duplicate keys / non-canonical numbers / non-UTF8 encodings,
+• confirm required sections exist.
+
+Failure code: REJECT_MALFORMED.
+
+V2: SpecID Completeness and Consistency
+
+• SpecID tuple is present and complete,
+• ArtifactType = CSF,
+• version is present,
+• NumericModel is present and complete,
+• no conflict between SpecID and declared outputs (e.g. filter class mismatch).
+
+Failure codes: REJECT_SPECID_MISSING, REJECT_SPECID_MISMATCH.
+
+V3: Input Completeness / No Hidden Inputs
+
+• H is provided or committed by hash,
+• all constants (bounds/weights/thresholds) are provided,
+• truncation schedule and window map rules are provided,
+• any external objects referenced have commitments.
+
+Failure code: REJECT_HIDDEN_INPUT or FAIL_HASH_MISMATCH.
+
+V4: Admissibility Membership Check
+
+• parse f⋆ canonical encoding,
+• verify it belongs to the declared admissible class A,
+• verify parameter bounds (complexity bound, coefficient bounds, knot rules),
+
+548
+
+
+
+• verify canonical ordering requirements (if A2, lex ordering of triples).
+
+Failure code: FAIL_CONSTRAINT (or REJECT_MALFORMED if encoding invalid).
+
+V5: Constraint Feasibility Check
+
+Verify C(f⋆;H) = TRUE under NumericModel, including:
+• bounded output constraint,
+• controlled variation (Lipschitz/TV) constraint,
+• truncation stability constraint if enabled,
+• any optional positivity/normalization/smoothness constraints if enabled.
+
+Failure code: FAIL_CONSTRAINT.
+
+V6: Canonicality Check (Optimality + TieBreak)
+
+The verifier MUST confirm that the published f⋆ is the canonical selection. EY23 permits two
+modes:
+
+Mode A (Exhaustive, finite A). If A is finite under the SpecID (e.g. knots from a finite
+grid and coefficients from a finite set), the verifier MUST:
+
+• enumerate all feasible candidates,
+• compute J (f ;H) deterministically,
+• select the optimum set within tolerance,
+• apply TieBreak on canonical encodings,
+• confirm the published f⋆ matches.
+
+Mode B (Certified search, infinite A). If A is infinite, the paper MUST define a certificate
+of optimality or a canonical search protocol whose transcript is checkable. In that case the verifier
+MUST:
+
+• verify the protocol transcript (deterministic steps, deterministic stopping),
+• verify that no admissible improvement exists within declared bounds under the declared
+
+protocol class.
+
+Rule. The SpecID MUST state which canonicality mode is used. If Mode B is used, the
+protocol transcript MUST be part of the certificate. Failure code: FAIL_CANONICALITY
+or FAIL_NONDETERMINISM (if transcript is not replayable).
+
+V7: Invariant Checks
+
+If EY23 claims invariants (e.g. monotonicity, boundedness, stability envelope), the verifier MUST
+check each declared invariant under declared tolerances. Failure code: FAIL_INVARIANT.
+
+549
+
+
+
+6.5 Certificate Extensions (Optional but Recommended)
+
+An EY23 certificate MAY include:
+• a list of top-k competing candidates and their scores (informational only),
+• additional stability diagnostics across N ,
+• interop certificate links if the filter is published as part of a composed workflow.
+
+These MUST NOT affect acceptance.
+
+6.6 Chapter Summary
+
+This chapter defined the EY23 certificate payload and the deterministic verifier checks required to
+accept an instance of F⋆(H). It introduced two canonicality verification modes (finite exhaustive
+vs certified search), both bound by SpecID, and fixed failure codes for structural, feasibility,
+canonicality, and invariant violations.
+Chapter 7 next specifies the evaluation protocol: truncation schedule, spectral window compu-
+tation, deterministic aggregation, and the minimal transcript required when certified search is
+used.
+
+7 Protocol: Truncation, Windowing, Deterministic Evaluation,
+Transcript
+
+7.1 Purpose
+
+The EY23 artifact F⋆(H) = f⋆(H) is defined abstractly, but its canonical selection depends on
+deterministic evaluation of J and C under a declared NumericModel. This chapter fixes the
+protocol layer: how truncation is performed, how spectral windowing is computed, how scores
+are aggregated, and what transcript must be published to support canonicality verification.
+
+Rule. Any protocol decision that can change the selected f⋆ MUST be included in SpecID
+(typically inside Calc, NumericModel, or Cert). Undeclared protocol changes invalidate the
+certificate.
+
+7.2 Truncation Protocol
+
+Truncation Mapping H 7→ HN
+
+EY23 permits truncation calculus where f(H) is evaluated via f(HN ) on finite truncations.
+
+Rule (deterministic truncation). The truncation mapping MUST be deterministic and
+MUST be fully specified by:
+
+Truncation := (Basis, CutRule, BoundaryRule, ScaleSchedule, CrossNPolicy),
+
+as defined in EY22 Chapter 4.
+
+550
+
+
+
+Required content. The certificate MUST include (or commit by hash):
+• the basis or representation in which truncation is performed,
+• the exact cut rule producing dimension N ,
+• the boundary rule (padding / finite-rank correction / imposed boundary semantics),
+• the required scale schedule N1 < · · · < NL,
+• the cross-N comparison policy (what must stabilize, and how).
+
+Scale Schedule
+
+Rule. The schedule N1, . . . , NL MUST be part of NumericModel. A certificate MUST NOT
+choose N adaptively unless the adaptive rule is specified in SpecID and is deterministic.
+
+Baseline schedule (CSF-0). A baseline schedule MAY be of the form:
+Nℓ = Nmin · 2ℓ−1, ℓ = 1, . . . , L,
+
+with explicit constants (Nmin, L) fixed in SpecID.
+
+7.3 Spectral Windowing Protocol
+
+Many admissible families operate on a normalized coordinate x ∈ [0, 1]. Windowing is therefore
+part of the protocol.
+
+Window Inputs
+
+At truncation level N , define deterministic extremal estimates:
+λmin(HN ), λmax(HN ).
+
+Rule. The method used to compute these (exact eigenvalues, certified bounds, Gershgorin
+bounds, Lanczos with fixed iteration count, etc.) MUST be declared. If a numerical eigensolver is
+used, it MUST be deterministic under NumericModel (fixed seed, fixed ordering, fixed stopping).
+
+Window Map
+
+Define the normalized coordinate: ( )
+x := WN (λ) := clip λ− λmin(HN )
+
+λmax(HN )− λmin(HN ) , 0, 1 .
+
+Degenerate case. If λmax(HN ) = λmin(HN ), the protocol MUST return FAIL_CONSTRAINT
+(unless SpecID defines a deterministic fallback).
+
+Cross-N window coherence. If objectives or constraints compare values across N , the
+SpecID MUST declare whether:
+
+• windows are computed independently per N (default),
+• or a shared window is enforced (e.g. from the largest NL).
+
+551
+
+
+
+7.4 Deterministic Evaluation of J and C
+
+Canonical Evaluation Order
+
+Rule (fixed ordering). All scalar statistics used in J and C MUST be computed in a fixed
+order:
+
+1. for ℓ = 1 to L: build HN ,
+ℓ
+
+2. compute window primitives λmin, λmax,
+3. compute required spectral summaries µN ,
+
+ℓ
+
+4. evaluate constraint predicates that depend on µN ,
+ℓ
+
+5. evaluate objective terms for µN ,
+ℓ
+
+6. append per-ℓ scalars to an ordered transcript list.
+
+Rule (aggregation). Aggregation over ℓ MUST use deterministic reduction rules (EY22
+Chapter 4): lexicographic ordering of indices and a fixed reduction tree (or explicit sequential
+sum).
+
+Spectral Summary Measure µN
+
+The objective and constraints may depend on a spectral summary µN .
+
+Allowed summary forms.
+• explicit eigenvalue list (sorted) if computable,
+• histogram/bucket measure over eigenvalues with declared binning,
+• trace moments tr(Hk
+
+N ) for declared k,
+• any other deterministic summary committed in SpecID.
+
+Rule. If a histogram/binning is used, bin edges MUST be deterministic and MUST be part of
+NumericModel (or derived deterministically from window rules).
+
+Deterministic Norms and Proxies
+
+Where norms appear (e.g. Frobenius proxy), the protocol MUST specify:
+• exact definition of the norm,
+• rounding policy,
+• deterministic ordering of summation.
+
+7.5 Candidate Generation Protocol
+
+Canonical selection requires comparing candidates f . EY23 permits two canonicality modes
+(Chapter 6).
+
+552
+
+
+
+Mode A: Finite Enumeration
+
+If the admissible family is finite, candidate generation is deterministic enumeration.
+
+Rule. The SpecID MUST define:
+• the finite parameter grid (knot grid, coefficient set),
+• the canonical iteration order over the grid,
+• and an early-rejection rule (optional) that is deterministic and does not change the argmin
+
+set.
+
+Mode B: Certified Search Protocol
+
+If the admissible family is infinite, EY23 requires a canonical search protocol with a verifiable
+transcript.
+
+Rule (protocol class). The SpecID MUST declare the protocol class, for example:
+• deterministic coordinate descent on canonical parameter order,
+• deterministic dynamic programming over a finite knot grid with continuous coefficients,
+• deterministic convex optimization with a declared stopping certificate (dual gap bound),
+• or another verifiable search class.
+
+Stop condition (required). The stop condition MUST be a deterministic predicate expressed
+in NumericModel terms, such as:
+
+• objective improvement < εstop for T consecutive steps,
+• certified duality gap < εstop,
+• or a fixed iteration count Tmax.
+
+7.6 Transcript Requirements (Mode B)
+
+When Mode B is used, the certificate MUST include a transcript sufficient for replay.
+
+Transcript Contents
+
+At minimum, the transcript MUST include:
+• the ordered list of candidate encodings evaluated (or the deterministic rule to reproduce
+
+them),
+• for each candidate: objective value J , feasibility outcome of C,
+• any intermediate scalars needed to reproduce J terms (per-N summaries),
+• the stop condition evaluation (why the procedure stopped),
+• the final tie-break set and the selected f⋆.
+
+553
+
+
+
+Rule (replay determinism). If replay of the transcript under NumericModel does not
+reproduce the same selected f⋆, the verifier MUST return FAIL_NONDETERMINISM.
+
+Transcript Hashing
+
+Rule. The transcript MUST be committed by hash inside the certificate:
+
+Hash(TranscriptBytes),
+
+with TranscriptBytes defined by canonical serialization rules (EY22 Appendix A.1).
+
+7.7 Protocol Failure Modes
+
+The following protocol failures MUST be supported:
+• FAIL_NONCONVERGENCE: stop condition not met and Tmax exceeded, or cross-N
+
+stability does not converge.
+• FAIL_NONDETERMINISM: replay mismatch of any transcript scalar or selection
+
+result.
+• FAIL_CONSTRAINT: degenerate window, infeasible family, or constraint violation of
+
+selected f⋆.
+• FAIL_CANONICALITY: published f⋆ is not the canonical selection under Mode A or
+
+Mode B semantics.
+
+7.8 Chapter Summary
+
+This chapter fixed the EY23 protocol layer: deterministic truncation mapping, scale schedule,
+spectral window computation, deterministic evaluation order for objectives and constraints, and
+candidate generation protocols. It also specified transcript requirements for certified search
+(Mode B), including canonical serialization and hash commitments.
+
+Next. The remaining sections of EY23 are typically (i) a short interoperability declaration for
+key pairings (EY24/EY29), (ii) a compact “Reference SpecID Profile” table (CSF-0), and (iii) a
+conclusion. These can be included as Chapter 8 and Chapter 9 if you want EY23 to mirror your
+longer QFC whitepaper structure.
+
+8 Interop Declarations (Mini): Compatibility with EY24/EY25/EY29
+
+8.1 Purpose
+
+This chapter instantiates the EY22 interoperability framework (Chapter 6) for the EY23 artifact
+F⋆(H). It provides minimal, concrete compatibility predicates for the most common pairings in
+Vol. No. IV:
+
+• EY23 (CSF) × EY24 (VPO) — validity penalty operator V = C†C,
+• EY23 (CSF) × EY25 (LIOUV) — audit-native evolution Laudit,
+• EY23 (CSF) × EY29 (CGR) — coarse-grain reduction R.
+
+554
+
+
+
+Rule. Any claim of interoperability beyond what is defined here MUST introduce additional
+compatibility predicates and be encoded in the SpecID Interop component.
+
+8.2 Interop Component (EY23)
+
+EY23 declares the following allowed composition forms (EY22 C1–C5):
+InteropEY23 := {C1,C3,C4},
+
+i.e. functional composition, coarse-grain reduction, and superoperator action (when applicable).
+Transport-by-morphism (C2) and token concatenation (C5) are not declared as baseline pairings
+for EY23.
+
+8.3 Compatibility Predicates
+
+All compatibility predicates below are deterministic booleans under the declared NumericModel.
+
+CSF→VPO: Filtering with Validity Penalty V
+
+EY24 introduces V = C†C. The two natural compositions are:
+F⋆(H) with V via F⋆(H)V, V F⋆(H), F⋆(H + V ), F⋆(H) + V.
+
+EY23 does not prescribe which of these is semantically intended; the workflow must declare the
+chosen composition. Interop defines what is permitted.
+
+Predicate Compat(1)
+23,24((same-spa)ce re(quirement). )
+
+Compat(1)
+23,24 := HH = HV ∧ Dom(H) ∩Dom(V ) is declared compatible .
+
+Predicate Compat(2)
+23,24 (calc(ulus compatibility). )
+
+Compat(2)
+23,24 := CalcEY23 supports the declared composition form .
+
+In particular:
+• If the workflow uses F⋆(H + V ), the calculus MUST support evaluating f(H + V ) under
+
+truncation policy.
+• If the workflow uses products like F⋆(H)V , the domain and truncation must define the
+
+product deterministically.
+
+Predicate Compat(3)
+
+( 23,24 (numeric model alignment). ) ( )
+Compat(3)
+
+23,24 := NumericModelEY23 = NumericModelEY24 ∨ CoercionRule is declared and deterministic .
+
+Compatibility status. Define:
+Compat(EY23,EY24) := Compat(1)
+
+23,24 ∧ Compat(2)
+23,24 ∧ Compat(3)
+
+23,24.
+
+If TRUE, the matrix entry MAY be marked OK∗ because the workflow must still declare the
+intended composition semantics (e.g. additive vs multiplicative integration of V ).
+
+555
+
+
+
+CSF→LIOUV: Filtering with Audit-Native Evolution Laudit
+
+EY25 introduces an audit-native evolution operator / superoperator Laudit. Two common
+semantics are:
+(i) Pre-filtering: ρ 7→ Laudit(F⋆(H)ρF⋆(H)†), (ii) Post-filtering: ρ 7→ F⋆(H)Laudit(ρ)F⋆(H)†,
+
+or observable-side analogs. EY23 does not fix the semantic; interop fixes the compatibility
+requirements.
+
+Predicate Compat(1)
+23,25 ((action space match). )
+
+Compat(1)
+23,25 := Laudit acts on the same state/observable space as F⋆(H) .
+
+Predicate Compat(2)
+23,(25 (superoperator determinism). )
+
+Compat(2)
+23,25 := Laudit is deterministic under NumericModel and transcript rules .
+
+Predicate Compat(3)
+23,25 (o(rdering declaration). )
+
+Compat(3)
+23,25 := the workflow declares a canonical ordering: pre vs post .
+
+If ordering is not declared, verification MUST fail, because different orderings are not equivalent
+in general.
+
+Compatibility status.
+
+Compat(EY23,EY25) := Compat(1)
+23,25 ∧ Compat(2)
+
+23,25 ∧ Compat(3)
+23,25.
+
+If TRUE, the matrix entry is OK∗ (ordering-dependent).
+
+CSF→CGR: Filtering Under Coarse-Grain Reduction R
+
+EY29 introduces coarse-g(rain red)uction R(. The )relevant composition patterns are:
+R F⋆(H) , F⋆ R(H) , R ◦ F⋆ vs F⋆ ◦R.
+
+In general R ◦ F⋆ ̸= F⋆ ◦R. Interop therefore focuses on declared invariants.
+
+Predicate Compat(1)
+23,29 (dom( ain/codomain compatibility). )
+
+Compat(1)
+23,29 := R is defined on the representation used for F⋆(H) .
+
+Predicate Compat(2)
+23,29 (invariant preservation). Let InvCSF be the invariant list declared
+
+by EY23 for downstream use (e.g. boundedness, stability envelope, bucket-order monotonicity if
+enabled). Then: ( )
+
+Compat(2)
+23,29 := ∀I ∈ Invpreserve
+
+CSF : I(F⋆(H))⇒ I(R(F⋆(H))) ,
+
+within declared tolerances.
+
+556
+
+
+
+Predicate Compat(3)
+23,29 (window coherence under reduction). If the admissible family
+
+uses window normalization, interop MUST declare whether:
+• windows are recomputed after reduction, or
+• windows are inherited from the pre-reduction object.
+
+Thus: ( )
+Compat(3)
+
+23,29 := a deterministic window policy across R is declared .
+
+Compatibility status.
+
+Compat(EY23,EY29) := Compat(1)
+23,29 ∧ Compat(2)
+
+23,29 ∧ Compat(3)
+23,29.
+
+If TRUE, the matrix entry is OK if a single declared direction is used (e.g. R(F⋆(H)) only), and
+OK∗ if both directions are allowed but ordering must be declared per workflow.
+
+8.4 Mini Compatibility Matrix Row (EY23 Perspective)
+
+This is a minimal row view for EY23, where entries are informative and must be backed by
+predicates above:
+
+EY23 EY24 EY25 EY26 EY27 EY28 EY29 EY30
+EY23 N/A OK∗ OK∗ N/A OK∗ N/A OK∗ OK∗
+
+Notes (informational).
+• EY23×EY27 and EY23×EY30 are marked OK∗ because their semantics depends on what
+
+EY27/EY30 claim as inputs/exports.
+• EY23×EY26 and EY23×EY28 are not baseline pairings, but may be enabled by additional
+
+interop predicates in those papers.
+
+8.5 Interop Failure Codes (Required)
+
+When an interop predicate fails, the verifier MUST return a deterministic failure code, at
+minimum:
+
+• FAIL_DOMAIN_MISMATCH
+• FAIL_CALC_MISMATCH
+• FAIL_NUMERICMODEL_MISMATCH
+• FAIL_INVARIANT_NOT_PRESERVED
+• FAIL_COMPAT_PREDICATE
+
+8.6 Chapter Summary
+
+This chapter provided minimal EY23 interoperability declarations, defining concrete compatibility
+predicates for EY23 with EY24 (validity penalty), EY25 (audit-native evolution), and EY29
+(coarse-grain reduction). It also provided a mini compatibility-matrix row and fixed the required
+failure codes for interoperability failures.
+
+557
+
+
+
+Chapter 9 next defines the baseline CSF-0 reference profile: a concrete SpecID instance with
+fixed admissible family parameters, objective weights, constraint thresholds, canonicality mode,
+and encoding rules.
+
+9 CSF-0 Reference Profile and Example SpecID Instance
+
+9.1 Purpose
+
+Chapters 1–8 define the general EY23 artifact. This chapter provides a concrete, audit-friendly
+baseline configuration called CSF-0. CSF-0 is intended to be:
+
+• finite (so canonicality can be verified by enumeration),
+• simple (to minimize hidden degrees of freedom),
+• deterministic under a lightweight NumericModel,
+• and stable enough to serve as the default spectral probe in Vol. No. IV.
+
+Rule. A CSF-0 instance MUST be fully specified by explicit constants (or hash-committed
+constants) and MUST NOT require instance-specific tuning.
+
+9.2 CSF-0 Summary (Normative)
+
+CSF-0 fixes:
+• admissible class: A1 (spline filters),
+• finite parameter grid: knots from a finite rational grid and coefficients from a finite quantized
+
+set,
+• objective: stability + sharpness + simplicity,
+• constraints: boundedness + controlled variation + hard truncation stability,
+• canonicality mode: Mode A (finite enumeration),
+• tie-break: lexicographic minimum of canonical encodings.
+
+9.3 CSF-0 Parameterization
+
+CSF-0 uses normalized coordinate x ∈ [0, 1] and piecewise-polynomial filters of bounded com-
+plexity.
+
+Admissible Family ACSF-0
+
+Structure.
+
+ACSF-0 := {f | f is A1 spline with m ≤ mmax, d ≤ dmax, tj ∈ Gt, cj,k ∈ Gc} .
+
+Fixed constants (CSF-0). The following MUST be fixed in SpecID:
+
+mmax, dmax, Gt, Gc.
+
+558
+
+
+
+Recommended baseline constants (informational). A practical baseline that stays small
+yet expressive is:
+
+mmax = 8, dmax = 3,
+with a knot grid Gt consisting of rationals with denominator Qt (e.g. Qt = 64) and a coefficient
+grid Gc consisting of{fixed-point values w}ith step ∆c and bound B:
+
+Gt := q : q = 0, . . . , Qt , Gc := {n∆c : n ∈ Z, |n∆c| ≤ B} .
+Qt
+
+Normative note: the exact numeric choices MUST be fixed in SpecID; the above are placeholders
+until you lock them.
+
+Window Map WN
+
+CSF-0 uses the default window map fr(om Chapter 3: )
+WN (λ) := clip λ− λmin(HN )
+
+λmax(HN )− λmin(HN ) , 0, 1 ,
+
+with degenerate-case failure.
+
+9.4 CSF-0 Objective JCSF-0
+
+CSF-0 uses:
+JCSF-0 := wstabJstab + wsharpJsharp + wsimpJsimp,
+
+with wbias = 0.
+
+Weight policy (normative). Weights MUST be fixed in SpecID. CSF-0 requires stability
+dominance:
+
+wstab > wsharp ≥ wsimp > 0.
+
+Recommended baseline weights (informational). A conservative baseline is:
+
+wstab = 100, wsharp = 1, wsimp = 0.1.
+
+9.5 CSF-0 Constraints CCSF-0
+
+CSF-0 enables:
+CCSF-0 := Cbound ∧ Clip ∧ Cstab.
+
+Threshold policy (normative). All thresholds MUST be fixed in SpecID:
+
+Bmax, Lmax, {τℓ}L−1
+ℓ=1 .
+
+Recommended baseline thresholds (informational). Example placeholders:
+
+Bmax = 2, Lmax = 20, τℓ = 10−2 (uniform).
+
+(Again: lock these as constants in SpecID; do not tune per instance.)
+
+559
+
+
+
+9.6 CSF-0 Canonicality Mode and TieBreak
+
+Mode. CSF-0 uses Mode A (finite enumeration).
+
+TieBreak. TieBreak is lexicographic minimum on canonical encoding bytes:
+
+f⋆ := min Enc(f) over optimal feasible f.
+lex
+
+9.7 CSF-0 NumericModel (Minimal Deterministic Profile)
+
+CSF-0 requires a deterministic NumericModel. A minimal profile MUST include:
+• NumberSystem: fixed-point or rational for filter parameters; deterministic floating or
+
+fixed-point for spectral summaries,
+• Deterministic aggregation: fixed ordering and reduction,
+• Truncation schedule: N1 < · · · < NL fixed in SpecID,
+• Tolerances: εabs, εrel, εspec fixed.
+
+Recommended (informational). A pragmatic split:
+• filter parameters: fixed-point (exact canonical bytes),
+• spectral computations: deterministic float with fixed rounding mode and transcript checks.
+
+9.8 Reference SpecID Instance (CSF-0 Template)
+
+The following is a template for a CSF-0 SpecID instance. Numeric constants are placeholders
+until fixed.
+
+SpecID_EY23_CSF0 :=
+(
+ArtifactType = CSF,
+Core = (H),
+Calc = {
+class: "truncation-calculus",
+truncation: { basis: "...", cut_rule: "...", boundary_rule: "..."},
+window: { type: "extrema-linear-clip", crossN: "per-N" }
+
+},
+A = {
+class: "A1-spline",
+m_max: 8,
+d_max: 3,
+knot_grid: { Q_t: 64 },
+coeff_grid: { step: 0.01, bound: 2.0 },
+continuity: "none-or-C0 (declare)"
+
+},
+J = {
+type: "minimize",
+weights: { w_stab: 100, w_sharp: 1, w_simp: 0.1, w_bias: 0 },
+stab: { discrepancy: "frobenius-proxy", omega: "uniform" },
+
+560
+
+
+
+sharp: { response: "variance-on-eigs", avg_over_N: true },
+simp: { alpha_m: 1, alpha_d: 1, alpha_c: 0.01 }
+
+},
+C = {
+bound: { B_max: 2.0 },
+lip: { L_max: 20.0, method: "grid-or-analytic (declare)" },
+stab: { tau: [1e-2, 1e-2, ...] },
+pos: null,
+norm: null,
+smooth: null
+
+},
+TieBreak = { type: "lexmin-Enc(f)" },
+NumericModel = {
+params_encoding: "fixed-point",
+eval_encoding: "det-float-or-fixed (declare)",
+truncation_schedule: { N: [256, 512, 1024, 2048] },
+tolerances: { eps_abs: 1e-12, eps_rel: 1e-9, eps_spec: 1e-8 },
+aggregation: "sequential"
+
+},
+Cert = {
+schema: "EY22-CCE",
+canonicality_mode: "Mode-A-enumeration",
+required_checks: ["V1","V2","V3","V4","V5","V6","V7"]
+
+},
+Interop = {
+allowed_forms: ["C1","C3","C4"],
+compat: {
+EY24: "Compat_23_24",
+EY25: "Compat_23_25",
+EY29: "Compat_23_29"
+
+}
+},
+Version = "VID-2026-02"
+)
+
+Rule. Once CSF-0 is published, all placeholders MUST be replaced by fixed values (or hash
+commitments) and the Version MUST be treated as immutable for that meaning.
+
+9.9 Chapter Summary
+
+This chapter defined CSF-0, a concrete baseline profile for EY23 designed for audit-friendly
+canonical selection. It fixed the default admissible family (finite A1 splines), objective term
+structure, constraint set, Mode A verification, and a reference SpecID instance template.
+
+Next. With EY23 complete, Vol. No. IV proceeds to EY24 (Validity Penalty Operator) which
+defines canonical validity enforcement artifacts that compose with F⋆(H) under the interop
+predicates declared in Chapter 8.
+
+561
